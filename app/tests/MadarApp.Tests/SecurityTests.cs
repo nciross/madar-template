@@ -10,14 +10,14 @@ namespace MadarApp.Tests;
 
 public class SecurityTests
 {
-    private static readonly string[] AnonymousRoutes = ["/health", "/api/config", "{*path:nonfile}"];
+    private static readonly string[] AnonymousRoutes = ["/health", "/alive", "/api/config", "{*path:nonfile}"];
 
     [Theory]
     [InlineData("GET")]
     [InlineData("POST")]
     public async Task Notes_require_sign_in(string method)
     {
-        await using var app = DevelopmentApp();
+        await using var app = new TestApp();
         using var request = new HttpRequestMessage(new HttpMethod(method), "/api/notes");
 
         using var response = await app.CreateClient().SendAsync(request, TestContext.Current.CancellationToken);
@@ -26,9 +26,25 @@ public class SecurityTests
     }
 
     [Fact]
+    public async Task Tokens_signed_by_another_key_are_rejected()
+    {
+        await using var app = new TestApp();
+        using var response = await app.ClientWithWrongKey().GetAsync("/api/notes", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Tokens_for_another_application_are_rejected()
+    {
+        await using var app = new TestApp();
+        using var response = await app.ClientWithWrongAudience().GetAsync("/api/notes", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Only_listed_routes_are_anonymous()
     {
-        await using var app = DevelopmentApp();
+        await using var app = new TestApp();
 
         var anonymous = app.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
@@ -41,7 +57,7 @@ public class SecurityTests
     [Fact]
     public async Task Responses_carry_security_headers()
     {
-        await using var app = DevelopmentApp();
+        await using var app = new TestApp();
 
         using var response = await app.CreateClient().GetAsync("/api/config", TestContext.Current.CancellationToken);
 
@@ -59,11 +75,4 @@ public class SecurityTests
 
         Assert.Contains("KeyVault:Uri", exception.Message, StringComparison.Ordinal);
     }
-
-    private static WebApplicationFactory<Program> DevelopmentApp() =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(host => host
-            .UseEnvironment("Development")
-            .UseSetting("AzureAd:TenantId", "00000000-0000-0000-0000-000000000001")
-            .UseSetting("AzureAd:ClientId", "00000000-0000-0000-0000-000000000002")
-            .UseSetting("ConnectionStrings:appdb", "Host=unused"));
 }

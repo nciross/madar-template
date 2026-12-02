@@ -1,12 +1,12 @@
 using '../main.bicep'
 
 param appName = 'madar-app-resource'
-param environment = 'test'
+param environment = 'madar-target-env'
 
-// Deploy a version by changing this line in a pull request.
+// The version that runs. Changing this line deploys it.
 param imageTag = '0.1.1'
 
-// Supplied by the pipeline from the madar-platform-test variable group.
+// Supplied by the pipeline from the madar-platform-madar-target-env variable group.
 param entraClientId = readEnvironmentVariable('ENTRA_CLIENT_ID', '')
 param containerEnvironmentId = readEnvironmentVariable('CONTAINER_ENVIRONMENT_ID', '')
 param registryName = readEnvironmentVariable('REGISTRY_NAME', '')

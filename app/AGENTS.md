@@ -57,8 +57,8 @@ In production the API serves the built web app from `wwwroot`, so both share one
 1. Turn the idea into a spec: `/speckit-specify`, then `/speckit-plan`. Review the plan with `/egm:egm-review`.
 2. `/speckit-tasks`, then create one Azure Boards work item per task, under the feature's work item.
 3. Implement **one task at a time**, in order: a short-lived branch from `main` named `task/<work item id>-<short-name>`. Do not start the next task before the pull request is merged.
-4. Open one pull request per task. Link its work item and put `Fixes #<id>` in the description, so completing the pull request closes the ticket. `pipelines/ci.yml` must pass. Before review, run `/security-review`, and `/impeccable audit` for interface changes.
-5. Merging to `main` publishes a versioned image and tags the commit. It does not deploy. Deploying is the owner's decision, made by a pull request in the GitOps repository.
+4. Open one pull request per task. Link its work item and put `Fixes #<id>` in the description, so completing the pull request closes the ticket. `pipelines/ci.yml` must pass; it fails if no work item is linked. Before review, run `/security-review`, and `/impeccable audit` for interface changes.
+5. Merging to `main` publishes a versioned image and tags the commit. If `targetEnvironment` in `pipelines/ci.yml` is `prod`, it also delivers that version to production. If it is `test`, it does not deploy: the owner decides, through a pull request in the GitOps repository.
 
 `.madar/template.json` records the template version this app came from. Do not edit it by hand.
 

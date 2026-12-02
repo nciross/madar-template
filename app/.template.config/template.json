@@ -119,6 +119,24 @@
       "valueSource": "name",
       "valueTransform": "resourceName",
       "replaces": "madar-app-resource"
+    },
+    "environment": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "test",
+      "choices": [
+        {
+          "choice": "test",
+          "description": "The owner deploys to test through a pull request in the GitOps repository."
+        },
+        {
+          "choice": "prod",
+          "description": "Every merge to main is delivered to production."
+        }
+      ],
+      "description": "Where the project is delivered.",
+      "replaces": "madar-target-env",
+      "fileRename": "madar-target-env"
     }
   },
   "sources": [

@@ -54,6 +54,7 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health").AllowAnonymous();
+app.MapHealthChecks("/alive", new() { Predicate = _ => false }).AllowAnonymous();
 app.MapClientConfig();
 app.MapNotes();
 app.MapFallbackToFile("index.html").AllowAnonymous();

@@ -2,6 +2,7 @@
 name: 0.1.$(Rev:r)
 
 trigger:
+  batch: true
   branches:
     include: [main]
 
@@ -14,11 +15,34 @@ variables:
     value: $[eq(variables['Build.SourceBranch'], 'refs/heads/main')]
   - name: bunVersion
     value: 1.4.5
+  - name: targetEnvironment # prod delivers every merge; test waits for the owner
+    value: madar-target-env
+
+resources:
+  repositories:
+    - repository: gitops
+      type: git
+      name: madar-app-resource-gitops
+      ref: refs/heads/main
 
 steps:
   - checkout: self
+    path: s
     fetchDepth: 0
     persistCredentials: true
+
+  - script: |
+      set -euo pipefail
+      url="$(System.CollectionUri)$(System.TeamProjectId)/_apis/git/repositories/$(Build.Repository.ID)/pullRequests/$(System.PullRequest.PullRequestId)/workitems?api-version=7.1"
+      linked=$(curl --fail --silent --show-error --header "Authorization: Bearer $SYSTEM_ACCESSTOKEN" "$url" | jq .count)
+      if [ "$linked" -eq 0 ]; then
+        echo "##vso[task.logissue type=error]Link this pull request to its Azure Boards work item."
+        exit 1
+      fi
+    displayName: Check linked work item
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+    env:
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
 
   - task: UseDotNet@2
     displayName: Install .NET
@@ -74,3 +98,22 @@ steps:
       git push origin "v$(Build.BuildNumber)"
     displayName: Tag version
     condition: and(succeeded(), eq(variables.isMain, 'true'))
+
+  - ${{ if eq(variables.targetEnvironment, 'prod') }}:
+      - checkout: gitops
+        path: gitops
+        persistCredentials: true
+        condition: and(succeeded(), eq(variables.isMain, 'true'))
+
+      - script: |
+          set -euo pipefail
+          file=environments/prod.bicepparam
+          sed -i "s/^param imageTag = .*/param imageTag = '$(Build.BuildNumber)'/" "$file"
+          grep -q "'$(Build.BuildNumber)'" "$file"
+          git config user.name "Madar delivery"
+          git config user.email "delivery@madar.invalid"
+          git commit -m "Deliver $(Build.BuildNumber) to production" -m "Source: $(Build.SourceVersion)" "$file"
+          git push origin HEAD:main
+        displayName: Deliver to production
+        workingDirectory: $(Pipeline.Workspace)/gitops
+        condition: and(succeeded(), eq(variables.isMain, 'true'))

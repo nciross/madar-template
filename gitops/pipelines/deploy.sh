@@ -7,10 +7,10 @@ parameters=$2
 
 deploy() {
   az deployment group create --resource-group "$group" --parameters "$parameters" --parameters "deployApp=$1" \
-    --query properties.outputs.migrationJobName.value --output tsv
+    --query "properties.outputs.$2.value" --output tsv
 }
 
-job=$(deploy false)
+job=$(deploy false migrationJobName)
 execution=$(az containerapp job start --name "$job" --resource-group "$group" --query name --output tsv)
 
 status=Running
@@ -29,4 +29,18 @@ if [[ $status != Succeeded ]]; then
   exit 1
 fi
 
-deploy true
+app=$(deploy true appName)
+
+# The previous revision keeps serving until the new one is ready.
+for _ in $(seq 60); do
+  read -r latest ready < <(az containerapp show --name "$app" --resource-group "$group" \
+    --query '[properties.latestRevisionName, properties.latestReadyRevisionName]' --output tsv | paste -s -)
+  if [[ -n $latest && $latest == "$ready" ]]; then
+    echo "$latest is ready."
+    exit 0
+  fi
+  sleep 10
+done
+
+echo "The new version did not become ready. The previous version is still serving." >&2
+exit 1

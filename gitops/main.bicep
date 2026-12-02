@@ -121,14 +121,18 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
           image: image
           env: settings
           resources: resources
-          probes: [{ type: 'Readiness', httpGet: { path: '/health', port: 8080 } }]
+          probes: [
+            { type: 'Readiness', httpGet: { path: '/health', port: 8080 } }
+            { type: 'Liveness', httpGet: { path: '/alive', port: 8080 } }
+          ]
         }
       ]
-      scale: { minReplicas: 0, maxReplicas: 3 }
+      scale: { minReplicas: environment == 'prod' ? 1 : 0, maxReplicas: 3 }
     }
   }
   dependsOn: [pullImages, readSecrets]
 }
 
 output keyVaultName string = vault.name
+output appName string = 'ca-${appName}-${environment}'
 output migrationJobName string = migration.name

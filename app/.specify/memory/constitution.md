@@ -22,7 +22,7 @@ Business rules, authorization and validation have tests that fail without the ch
 
 ## Workflow
 
-Every feature has a spec. Every task is an Azure Boards work item, implemented one at a time, each through its own pull request that links the work item and closes it. Work merges to `main` through a short-lived branch with a passing pipeline. Every merge is versioned and tagged. Deployment happens only through the GitOps repository.
+Every feature has a spec. Every task is an Azure Boards work item, implemented one at a time, each through its own pull request that links the work item and closes it. Work merges to `main` through a short-lived branch with a passing pipeline. Every merge is versioned and tagged. Deployment happens only through the GitOps repository. Each migration stays compatible with the previous version.
 
 ## Governance
 

@@ -8,13 +8,13 @@ The single template for every Madar application, and for Madar itself. It genera
 | `gitops/` | `madar-gitops` | Infrastructure and what is deployed |
 
 ```powershell
-git clone --branch v0.1.0 <template repository> madar-template
+git clone --branch v0.2.0 <template repository> madar-template
 dotnet new install ./madar-template
 dotnet new madar-app    -n LeavePlanner -o leave-planner --appDescription "Plan and approve team leave."
 dotnet new madar-gitops -n LeavePlanner -o leave-planner-gitops
 ```
 
-Use the same `-n` for both, because the resource names are derived from it.
+Use the same `-n` for both, because the resource names are derived from it. `--environment prod` on both makes every merge go to production; the default, `test`, leaves deployment to the owner.
 
 ## Rules
 
