@@ -8,5 +8,6 @@ internal static class ClientConfigEndpoint
         {
             TenantId = configuration["AzureAd:TenantId"],
             ClientId = configuration["AzureAd:ClientId"],
+            Scope = configuration["AzureAd:Scope"],
         })).AllowAnonymous();
 }

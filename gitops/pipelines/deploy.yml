@@ -7,10 +7,6 @@ trigger:
 pool:
   vmImage: ubuntu-latest
 
-variables:
-  - group: madar-platform-madar-target-env # containerEnvironmentId, registryName, registryResourceGroup, logAnalyticsWorkspaceId
-  - group: madar-app-resource-madar-target-env # entraClientId (an identifier, not a secret)
-
 stages:
   - stage: validate
     jobs:
@@ -52,9 +48,3 @@ stages:
                     scriptType: bash
                     scriptLocation: inlineScript
                     inlineScript: bash pipelines/deploy.sh rg-madar-app-resource-madar-target-env environments/madar-target-env.bicepparam
-                  env:
-                    ENTRA_CLIENT_ID: $(entraClientId)
-                    CONTAINER_ENVIRONMENT_ID: $(containerEnvironmentId)
-                    REGISTRY_NAME: $(registryName)
-                    REGISTRY_RESOURCE_GROUP: $(registryResourceGroup)
-                    LOG_ANALYTICS_WORKSPACE_ID: $(logAnalyticsWorkspaceId)

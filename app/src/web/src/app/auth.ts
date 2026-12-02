@@ -4,7 +4,7 @@ import {
   PublicClientApplication,
 } from "@azure/msal-browser";
 
-type ClientConfig = { tenantId: string; clientId: string };
+type ClientConfig = { tenantId: string; clientId: string; scope: string };
 
 let msal: IPublicClientApplication;
 let scopes: string[];
@@ -16,11 +16,11 @@ export async function createAuth(): Promise<IPublicClientApplication> {
   }
 
   const config = (await response.json()) as ClientConfig;
-  if (!config.tenantId || !config.clientId) {
-    throw new Error("AzureAd:TenantId and AzureAd:ClientId are not configured");
+  if (!config.tenantId || !config.clientId || !config.scope) {
+    throw new Error("AzureAd:TenantId, AzureAd:ClientId and AzureAd:Scope are not configured");
   }
 
-  scopes = [`api://${config.clientId}/access_as_user`];
+  scopes = [config.scope];
   msal = new PublicClientApplication({
     auth: {
       clientId: config.clientId,

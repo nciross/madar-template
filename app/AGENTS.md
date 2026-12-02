@@ -20,7 +20,7 @@ Run from the repository root unless a path is given. Requires the .NET 10 SDK, B
 
 Run `dotnet tool restore` once for `dotnet ef`. Migration commands need `ASPNETCORE_ENVIRONMENT=Development`.
 
-Sign-in needs the Microsoft Entra tenant and client IDs. They are not secrets. Set `AzureAd__TenantId` and `AzureAd__ClientId` as environment variables for local runs.
+Sign-in needs the Microsoft Entra tenant ID, client ID and scope. They are not secrets. Set `AzureAd__TenantId`, `AzureAd__ClientId` and `AzureAd__Scope` as environment variables for local runs.
 
 ## Architecture
 
@@ -41,7 +41,7 @@ In production the API serves the built web app from `wwwroot`, so both share one
 
 ## Rules
 
-- **Secrets live in Azure Key Vault, with no exceptions in Azure.** The API refuses to start outside Development without `KeyVault:Uri`. Name secrets with `--` for `:`, for example `ConnectionStrings--appdb`. Never put a secret in `appsettings*.json`, pipeline variables, Bicep parameters, `VITE_*` variables or the `/api/config` response. Locally, Aspire generates the PostgreSQL container password.
+- **Secrets live in Azure Key Vault, with no exceptions in Azure.** The API refuses to start outside Development without `KeyVault:Uri`. Name secrets with `--` for `:`, for example `Partner--ApiKey`. **Prefer no secret at all**: PostgreSQL, Key Vault and the registry use the managed identity, and the API refuses a database password outside Development. Never put a secret in `appsettings*.json`, pipeline variables, Bicep parameters, `VITE_*` variables or the `/api/config` response. Locally, Aspire generates the PostgreSQL container password.
 - Infrastructure and deployment live in the GitOps repository, never here.
 - Every endpoint requires sign-in by default. Making one anonymous means adding it to `SecurityTests.AnonymousRoutes`, which needs a reason in the pull request.
 - Filter every query by the signed-in user or an explicit permission. Take the user from `ICurrentUser`, never from request input.

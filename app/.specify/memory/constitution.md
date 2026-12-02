@@ -3,7 +3,7 @@
 ## Core Principles
 
 ### I. Security by Design
-Secrets are stored only in Azure Key Vault. Every endpoint requires sign-in unless it is on the tested allowlist. Every query is limited to what the signed-in user may see. Identities get the least privilege that works.
+Azure services are reached with the managed identity, never a password. A secret that cannot be avoided is stored only in Azure Key Vault. Every endpoint requires sign-in unless it is on the tested allowlist. Every query is limited to what the signed-in user may see. Identities get the least privilege that works.
 
 ### II. One Stack
 .NET, React with TypeScript, Bun, EF Core, PostgreSQL and Aspire, hosted on Azure. A feature does not add another language, framework or database.

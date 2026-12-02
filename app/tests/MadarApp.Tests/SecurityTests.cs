@@ -1,8 +1,10 @@
 using System.Net;
+using MadarApp.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -74,5 +76,16 @@ public class SecurityTests
         var exception = Assert.ThrowsAny<Exception>(app.CreateClient);
 
         Assert.Contains("KeyVault:Uri", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_database_password_is_refused_outside_development()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection([new("ConnectionStrings:appdb", "Host=db;Username=app;Password=secret")])
+            .Build();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            new ServiceCollection().AddInfrastructure(configuration, allowDatabasePassword: false));
     }
 }
