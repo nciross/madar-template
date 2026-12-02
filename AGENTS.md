@@ -1,0 +1,30 @@
+# AGENTS.md
+
+The single template for every Madar application, and for Madar itself. It generates two repositories per application:
+
+| Folder | Template | Generates |
+|---|---|---|
+| `app/` | `madar-app` | Application code (.NET, React, PostgreSQL) and its CI pipeline |
+| `gitops/` | `madar-gitops` | Infrastructure and what is deployed |
+
+```powershell
+git clone --branch v0.1.0 <template repository> madar-template
+dotnet new install ./madar-template
+dotnet new madar-app    -n LeavePlanner -o leave-planner --appDescription "Plan and approve team leave."
+dotnet new madar-gitops -n LeavePlanner -o leave-planner-gitops
+```
+
+Use the same `-n` for both, because the resource names are derived from it.
+
+## Rules
+
+- Verify with `./verify.ps1` (PowerShell 7, .NET 10 SDK, Bun, Azure CLI). One name only: `./verify.ps1 -Names 3d-tools`.
+- `app/` is a working solution. Its commands are in [app/AGENTS.md](app/AGENTS.md).
+- Placeholders, derived from the app name: `MadarApp` (code), `madar_app_schema` (PostgreSQL schema), `madar-app-resource` (Azure resources and image). `MADAR_APP_DESCRIPTION` is the description.
+- The description is employee-typed text. It belongs only in `PRODUCT.md`, never in source code, pipelines or agent instructions.
+- Different names can produce the same schema or resource name, and resource names are cut to 23 characters. Madar must check that both are unique, and that the schema is at most 63 bytes, before creating an app.
+- The resource form is duplicated in both `template.json` files. Keep them identical.
+
+## Versioning
+
+Semantic versioning in `VERSION`, repeated in `app/.madar/template.json` and `gitops/.madar/template.json`. Change all three in the pull request that changes the template. Merging to `main` creates the tag. Never move a tag. Generated apps record the version they came from.

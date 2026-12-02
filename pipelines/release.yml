@@ -1,0 +1,36 @@
+# Verifies every change. On main, tags the version when VERSION is new.
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+    fetchTags: true
+    persistCredentials: true
+
+  - task: UseDotNet@2
+    inputs:
+      useGlobalJson: true
+      workingDirectory: app
+
+  - script: npm install --global bun@1.4.5
+    displayName: Install Bun
+
+  - pwsh: ./verify.ps1
+    displayName: Verify
+
+  - script: |
+      set -euo pipefail
+      tag="v$(cat VERSION)"
+      if git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null; then
+        echo "$tag already exists"
+      else
+        git tag "$tag"
+        git push origin "$tag"
+      fi
+    displayName: Tag version
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))

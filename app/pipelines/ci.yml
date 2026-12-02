@@ -1,0 +1,76 @@
+# Build number is the version. Change major.minor here; the patch increments by itself.
+name: 0.1.$(Rev:r)
+
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: madar-platform # registryName
+  - name: isMain
+    value: $[eq(variables['Build.SourceBranch'], 'refs/heads/main')]
+  - name: bunVersion
+    value: 1.4.5
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+    persistCredentials: true
+
+  - task: UseDotNet@2
+    displayName: Install .NET
+    inputs:
+      useGlobalJson: true
+
+  - script: npm install --global bun@$(bunVersion)
+    displayName: Install Bun
+
+  - script: |
+      set -euo pipefail
+      bun install --frozen-lockfile
+      bun run lint
+      bun test
+      bun run build
+    displayName: Web
+    workingDirectory: src/web
+
+  - script: |
+      set -euo pipefail
+      dotnet build --configuration Release
+      dotnet test --no-build --configuration Release
+    displayName: Build and test
+
+  - script: |
+      set -euo pipefail
+      dotnet tool restore
+      dotnet ef migrations has-pending-model-changes --project src/MadarApp.Infrastructure --startup-project src/MadarApp.Api
+    displayName: Check migrations
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+
+  - task: AzureCLI@2
+    displayName: Publish image
+    condition: and(succeeded(), eq(variables.isMain, 'true'))
+    inputs:
+      azureSubscription: madar-registry
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -euo pipefail
+        mkdir -p src/MadarApp.Api/wwwroot
+        cp -r src/web/dist/. src/MadarApp.Api/wwwroot
+        az acr login --name "$(registryName)"
+        dotnet publish src/MadarApp.Api --configuration Release -t:PublishContainer \
+          -p:ContainerRegistry="$(registryName).azurecr.io" \
+          -p:ContainerImageTag="$(Build.BuildNumber)" \
+          -p:Version="$(Build.BuildNumber)"
+
+  - script: |
+      set -euo pipefail
+      git tag "v$(Build.BuildNumber)"
+      git push origin "v$(Build.BuildNumber)"
+    displayName: Tag version
+    condition: and(succeeded(), eq(variables.isMain, 'true'))

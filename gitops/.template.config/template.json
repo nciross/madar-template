@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Madar",
+  "classifications": [
+    "Azure",
+    "GitOps",
+    "Bicep"
+  ],
+  "identity": "Madar.GitOps.Template",
+  "name": "Madar GitOps repository",
+  "shortName": "madar-gitops",
+  "description": "Deployment state and infrastructure of one Madar application.",
+  "tags": {
+    "type": "project"
+  },
+  "sourceName": "MadarGitOpsSourceNameUnused",
+  "preferNameDirectory": true,
+  "forms": {
+    "lowerCaseInvariant": {
+      "identifier": "lowerCaseInvariant"
+    },
+    "resourceChars": {
+      "identifier": "replace",
+      "pattern": "[^a-z0-9]+",
+      "replacement": "-"
+    },
+    "resourceCut": {
+      "identifier": "replace",
+      "pattern": "^(.{19}).*$",
+      "replacement": "$1"
+    },
+    "resourceTrim": {
+      "identifier": "replace",
+      "pattern": "^-+|-+$",
+      "replacement": ""
+    },
+    "resourcePrefix": {
+      "identifier": "replace",
+      "pattern": "^(?![a-z])",
+      "replacement": "app-"
+    },
+    "resourceName": {
+      "identifier": "chain",
+      "steps": [
+        "lowerCaseInvariant",
+        "resourceChars",
+        "resourceCut",
+        "resourceTrim",
+        "resourcePrefix",
+        "resourceTrim"
+      ]
+    }
+  },
+  "symbols": {
+    "resourceName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "resourceName",
+      "replaces": "madar-app-resource"
+    }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "exclude": [
+            ".template.config/**"
+          ]
+        }
+      ]
+    }
+  ]
+}

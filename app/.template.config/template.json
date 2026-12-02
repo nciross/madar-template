@@ -1,0 +1,142 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Madar",
+  "classifications": [
+    "Web",
+    "React",
+    "Clean Architecture",
+    "CQRS",
+    "Aspire"
+  ],
+  "identity": "Madar.App.Template",
+  "name": "Madar application",
+  "shortName": "madar-app",
+  "description": ".NET, React, PostgreSQL application built the Madar way.",
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "sourceName": "MadarAppSourceNameUnused",
+  "preferNameDirectory": true,
+  "forms": {
+    "schemaChars": {
+      "identifier": "replace",
+      "pattern": "[^a-z0-9]+",
+      "replacement": "_"
+    },
+    "schemaPrefix": {
+      "identifier": "replace",
+      "pattern": "^(?![a-z])",
+      "replacement": "app_"
+    },
+    "schemaName": {
+      "identifier": "chain",
+      "steps": [
+        "lowerCaseInvariant",
+        "schemaChars",
+        "schemaPrefix"
+      ]
+    },
+    "first": {
+      "identifier": "firstUpperCaseInvariant"
+    },
+    "codeChars": {
+      "identifier": "replace",
+      "pattern": "[^A-Za-z0-9]+",
+      "replacement": ""
+    },
+    "codePrefix": {
+      "identifier": "replace",
+      "pattern": "^(?![A-Za-z])",
+      "replacement": "App"
+    },
+    "codeName": {
+      "identifier": "chain",
+      "steps": [
+        "first",
+        "codeChars",
+        "codePrefix"
+      ]
+    },
+    "lowerCaseInvariant": {
+      "identifier": "lowerCaseInvariant"
+    },
+    "resourceChars": {
+      "identifier": "replace",
+      "pattern": "[^a-z0-9]+",
+      "replacement": "-"
+    },
+    "resourceCut": {
+      "identifier": "replace",
+      "pattern": "^(.{19}).*$",
+      "replacement": "$1"
+    },
+    "resourceTrim": {
+      "identifier": "replace",
+      "pattern": "^-+|-+$",
+      "replacement": ""
+    },
+    "resourcePrefix": {
+      "identifier": "replace",
+      "pattern": "^(?![a-z])",
+      "replacement": "app-"
+    },
+    "resourceName": {
+      "identifier": "chain",
+      "steps": [
+        "lowerCaseInvariant",
+        "resourceChars",
+        "resourceCut",
+        "resourceTrim",
+        "resourcePrefix",
+        "resourceTrim"
+      ]
+    }
+  },
+  "symbols": {
+    "codeName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "codeName",
+      "replaces": "MadarApp",
+      "fileRename": "MadarApp"
+    },
+    "schema": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "schemaName",
+      "replaces": "madar_app_schema"
+    },
+    "appDescription": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "Describe what this application does.",
+      "description": "One sentence describing the application.",
+      "replaces": "MADAR_APP_DESCRIPTION"
+    },
+    "resourceName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "resourceName",
+      "replaces": "madar-app-resource"
+    }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "exclude": [
+            "**/bin/**",
+            "**/obj/**",
+            "**/node_modules/**",
+            "**/dist/**",
+            "**/.vs/**",
+            ".template.config/**",
+            "**/TestResults/**",
+            "**/wwwroot/**"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MadarApp.Api/MadarApp.Api.csproj" />
+    <Project Path="src/MadarApp.AppHost/MadarApp.AppHost.csproj" />
+    <Project Path="src/MadarApp.Application/MadarApp.Application.csproj" />
+    <Project Path="src/MadarApp.Domain/MadarApp.Domain.csproj" />
+    <Project Path="src/MadarApp.Infrastructure/MadarApp.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MadarApp.Tests/MadarApp.Tests.csproj" />
+  </Folder>
+</Solution>
