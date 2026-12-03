@@ -24,7 +24,7 @@ Use the same `-n` for both, because the resource names are derived from it. `--e
 - The description is employee-typed text. It belongs only in `PRODUCT.md`, never in source code, pipelines or agent instructions.
 - Different names can produce the same schema or resource name, and resource names are cut to 23 characters. Madar must check that both are unique, and that the schema is at most 63 bytes, before creating an app.
 - The resource form is duplicated in both `template.json` files. Keep them identical.
-- Every pipeline runs gitleaks over the whole history and fails on a secret. Revoke the secret first; only then add the fingerprint gitleaks printed to `.gitleaksignore`, with the reason in the pull request. `gitleaks:allow` comments are ignored.
+- Every pipeline runs gitleaks over the whole history and fails on a secret. Revoke the secret first; only then add the fingerprint gitleaks printed to `.gitleaksignore`, with the reason in the pull request. `gitleaks:allow` comments are ignored. `.gitleaks.toml` accepts only what is public by nature, such as Azure built-in role IDs; change it only with a reason in the pull request.
 
 ## Versioning
 
