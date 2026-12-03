@@ -49,6 +49,7 @@ Register each feature's endpoints in `Endpoints/Features.cs`, not in `Program.cs
 - Commands change state and queries do not. Queries use `AsNoTracking` and limit the number of rows.
 - This app owns one PostgreSQL schema, `AppDbContext.Schema`, in a shared database. Never read or write another schema.
 - Never edit a migration that has been merged. Add a new one. If a pull request changes the model without one, the pipeline adds it.
+- Every pipeline runs gitleaks over the whole history and fails on a secret. Revoke the secret first; only then add the fingerprint gitleaks printed to `.gitleaksignore`, with the reason in the pull request. `gitleaks:allow` comments are ignored.
 - In `pipelines/ci.yml`, a job that runs application code holds no credentials, and a job that holds credentials never runs it. Keep it that way.
 - Mobile first: base styles target phones and `min-width` queries enhance. Use the tokens in `src/web/src/styles/tokens.css`, not literal colors.
 - Package versions are centralized in `Directory.Packages.props`. Warnings and known vulnerable packages fail the build.
