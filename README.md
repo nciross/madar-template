@@ -26,3 +26,7 @@ dotnet new madar-gitops -n LeavePlanner -o leave-planner-gitops
 `verify.ps1` generates apps with easy and awkward names, then builds and tests each one. The release pipeline runs it, and tags the version when it passes.
 
 Designed and built by **Mohamed Ncir**.
+
+## License
+
+[MIT](LICENSE). Apps generated from the template belong to whoever generates them; the license does not travel into `app/` or `gitops/`.
