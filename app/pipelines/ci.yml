@@ -25,95 +25,175 @@ resources:
       name: madar-app-resource-gitops
       ref: refs/heads/main
 
-steps:
-  - checkout: self
-    path: s
-    fetchDepth: 0
-    persistCredentials: true
-
-  - script: |
-      set -euo pipefail
-      url="$(System.CollectionUri)$(System.TeamProjectId)/_apis/git/repositories/$(Build.Repository.ID)/pullRequests/$(System.PullRequest.PullRequestId)/workitems?api-version=7.1"
-      linked=$(curl --fail --silent --show-error --header "Authorization: Bearer $SYSTEM_ACCESSTOKEN" "$url" | jq .count)
-      if [ "$linked" -eq 0 ]; then
-        echo "##vso[task.logissue type=error]Link this pull request to its Azure Boards work item."
-        exit 1
-      fi
-    displayName: Check linked work item
-    condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
-    env:
-      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
-
-  - task: UseDotNet@2
-    displayName: Install .NET
-    inputs:
-      useGlobalJson: true
-
-  - script: npm install --global bun@$(bunVersion)
-    displayName: Install Bun
-
-  - script: |
-      set -euo pipefail
-      bun install --frozen-lockfile
-      bun run lint
-      bun test
-      bun run build
-    displayName: Web
-    workingDirectory: src/web
-
-  - script: |
-      set -euo pipefail
-      dotnet build --configuration Release
-      dotnet test --no-build --configuration Release
-    displayName: Build and test
-
-  - script: |
-      set -euo pipefail
-      dotnet tool restore
-      dotnet ef migrations has-pending-model-changes --project src/MadarApp.Infrastructure --startup-project src/MadarApp.Api
-    displayName: Check migrations
-    env:
-      ASPNETCORE_ENVIRONMENT: Development
-
-  - task: AzureCLI@2
-    displayName: Publish image
-    condition: and(succeeded(), eq(variables.isMain, 'true'))
-    inputs:
-      azureSubscription: madar-registry
-      scriptType: bash
-      scriptLocation: inlineScript
-      inlineScript: |
-        set -euo pipefail
-        mkdir -p src/MadarApp.Api/wwwroot
-        cp -r src/web/dist/. src/MadarApp.Api/wwwroot
-        az acr login --name "$(registryName)"
-        dotnet publish src/MadarApp.Api --configuration Release -t:PublishContainer \
-          -p:ContainerRegistry="$(registryName).azurecr.io" \
-          -p:ContainerImageTag="$(Build.BuildNumber)" \
-          -p:Version="$(Build.BuildNumber)"
-
-  - script: |
-      set -euo pipefail
-      git tag "v$(Build.BuildNumber)"
-      git push origin "v$(Build.BuildNumber)"
-    displayName: Tag version
-    condition: and(succeeded(), eq(variables.isMain, 'true'))
-
-  - ${{ if eq(variables.targetEnvironment, 'prod') }}:
-      - checkout: gitops
-        path: gitops
-        persistCredentials: true
-        condition: and(succeeded(), eq(variables.isMain, 'true'))
+# Application code is written by an AI builder. A job that runs it holds no credentials,
+# and a job that holds credentials runs on a fresh machine and never runs it.
+jobs:
+  - job: verify
+    steps:
+      - checkout: self
+        persistCredentials: false
 
       - script: |
           set -euo pipefail
-          file=environments/prod.bicepparam
-          sed -i "s/^param imageTag = .*/param imageTag = '$(Build.BuildNumber)'/" "$file"
-          grep -q "'$(Build.BuildNumber)'" "$file"
-          git config user.name "Madar delivery"
-          git config user.email "delivery@madar.invalid"
-          git commit -m "Deliver $(Build.BuildNumber) to production" -m "Source: $(Build.SourceVersion)" "$file"
-          git push origin HEAD:main
-        displayName: Deliver to production
-        workingDirectory: $(Pipeline.Workspace)/gitops
-        condition: and(succeeded(), eq(variables.isMain, 'true'))
+          url="$(System.CollectionUri)$(System.TeamProjectId)/_apis/git/repositories/$(Build.Repository.ID)/pullRequests/$(System.PullRequest.PullRequestId)/workitems?api-version=7.1"
+          linked=$(curl --fail --silent --show-error --header "Authorization: Bearer $SYSTEM_ACCESSTOKEN" "$url" | jq .count)
+          if [ "$linked" -eq 0 ]; then
+            echo "##vso[task.logissue type=error]Link this pull request to its Azure Boards work item."
+            exit 1
+          fi
+        displayName: Check linked work item
+        condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+      - task: UseDotNet@2
+        displayName: Install .NET
+        inputs:
+          useGlobalJson: true
+
+      - script: npm install --global bun@$(bunVersion)
+        displayName: Install Bun
+
+      - script: |
+          set -euo pipefail
+          bun install --frozen-lockfile
+          bun run lint
+          bun test
+          bun run build
+        displayName: Web
+        workingDirectory: src/web
+
+      - script: |
+          set -euo pipefail
+          dotnet build --configuration Release
+          dotnet test --no-build --configuration Release
+        displayName: Build and test
+
+      - script: |
+          set -euo pipefail
+          dotnet tool restore
+          if dotnet ef migrations has-pending-model-changes --project src/MadarApp.Infrastructure --startup-project src/MadarApp.Api; then
+            exit 0
+          fi
+          dotnet ef migrations add "Change$(Build.BuildId)" --project src/MadarApp.Infrastructure --startup-project src/MadarApp.Api --output-dir Persistence/Migrations
+          mkdir -p "$(Build.ArtifactStagingDirectory)/migrations"
+          cp src/MadarApp.Infrastructure/Persistence/Migrations/*.cs "$(Build.ArtifactStagingDirectory)/migrations"
+          echo "##vso[task.setvariable variable=needed;isOutput=true]true"
+        name: migration
+        displayName: Write a missing migration
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+
+      - publish: $(Build.ArtifactStagingDirectory)/migrations
+        artifact: migrations
+        condition: and(succeeded(), eq(variables['migration.needed'], 'true'))
+
+  # The push starts a new run, which checks the migration like any other change.
+  - job: add_migration
+    dependsOn: verify
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'), eq(dependencies.verify.outputs['migration.needed'], 'true'))
+    steps:
+      - checkout: self
+        persistCredentials: false
+        fetchDepth: 0
+
+      - download: current
+        artifact: migrations
+
+      - script: |
+          set -euo pipefail
+          branch="${SYSTEM_PULLREQUEST_SOURCEBRANCH#refs/heads/}"
+          auth="http.extraheader=AUTHORIZATION: bearer $SYSTEM_ACCESSTOKEN"
+          git -c "$auth" fetch origin "$branch"
+          git checkout -B work "origin/$branch"
+          target=src/MadarApp.Infrastructure/Persistence/Migrations
+          # Adds files and updates the snapshot; a migration that exists is never changed.
+          cp --update=none "$(Pipeline.Workspace)"/migrations/*.cs "$target"
+          cp "$(Pipeline.Workspace)"/migrations/AppDbContextModelSnapshot.cs "$target"
+          git add src/MadarApp.Infrastructure/Persistence/Migrations
+          git config user.name "Madar builder"
+          git config user.email "builder@madar.invalid"
+          git commit -m "Add the missing database migration"
+          git -c "$auth" push origin "HEAD:$branch"
+          echo "##vso[task.logissue type=error]A migration was added. The next run checks it."
+          exit 1
+        displayName: Add the migration
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+  - job: no_missing_migration
+    dependsOn: verify
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'), eq(dependencies.verify.outputs['migration.needed'], 'true'))
+    steps:
+      - checkout: none
+      - script: |
+          echo "##vso[task.logissue type=error]The model changed without a migration."
+          exit 1
+        displayName: Refuse a missing migration
+
+  - job: publish
+    dependsOn: verify
+    condition: and(succeeded(), eq(variables.isMain, 'true'), ne(dependencies.verify.outputs['migration.needed'], 'true'))
+    steps:
+      - checkout: self
+        path: s
+        fetchDepth: 0
+        persistCredentials: false
+
+      - task: UseDotNet@2
+        displayName: Install .NET
+        inputs:
+          useGlobalJson: true
+
+      - script: npm install --global bun@$(bunVersion)
+        displayName: Install Bun
+
+      - script: |
+          set -euo pipefail
+          bun install --frozen-lockfile
+          bun run build
+          mkdir -p ../MadarApp.Api/wwwroot
+          cp -r dist/. ../MadarApp.Api/wwwroot
+        displayName: Web
+        workingDirectory: src/web
+
+      - task: AzureCLI@2
+        displayName: Publish image
+        inputs:
+          azureSubscription: madar-registry
+          scriptType: bash
+          scriptLocation: inlineScript
+          inlineScript: |
+            set -euo pipefail
+            az acr login --name "$(registryName)"
+            dotnet publish src/MadarApp.Api --configuration Release -t:PublishContainer \
+              -p:ContainerRegistry="$(registryName).azurecr.io" \
+              -p:ContainerImageTag="$(Build.BuildNumber)" \
+              -p:Version="$(Build.BuildNumber)"
+
+      - script: |
+          set -euo pipefail
+          git tag "v$(Build.BuildNumber)"
+          git -c "http.extraheader=AUTHORIZATION: bearer $SYSTEM_ACCESSTOKEN" push origin "v$(Build.BuildNumber)"
+        displayName: Tag version
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+      - ${{ if eq(variables.targetEnvironment, 'prod') }}:
+          - checkout: gitops
+            path: gitops
+            persistCredentials: false
+
+          - script: |
+              set -euo pipefail
+              file=environments/prod.bicepparam
+              sed -i "s/^param imageTag = .*/param imageTag = '$(Build.BuildNumber)'/" "$file"
+              grep -q "'$(Build.BuildNumber)'" "$file"
+              git config user.name "Madar delivery"
+              git config user.email "delivery@madar.invalid"
+              git commit -m "Deliver $(Build.BuildNumber) to production" -m "Source: $(Build.SourceVersion)" "$file"
+              git -c "http.extraheader=AUTHORIZATION: bearer $SYSTEM_ACCESSTOKEN" push origin HEAD:main
+            displayName: Deliver to production
+            workingDirectory: $(Pipeline.Workspace)/gitops
+            env:
+              SYSTEM_ACCESSTOKEN: $(System.AccessToken)

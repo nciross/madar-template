@@ -56,7 +56,7 @@ app.UseAuthorization();
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapHealthChecks("/alive", new() { Predicate = _ => false }).AllowAnonymous();
 app.MapClientConfig();
-app.MapNotes();
+app.MapFeatures();
 app.MapFallbackToFile("index.html").AllowAnonymous();
 
 // The deployment runs the same image with "migrate" before it starts the new version.

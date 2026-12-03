@@ -37,7 +37,7 @@ Dependencies point inward: `Api` → `Infrastructure` → `Application` → `Dom
 
 In production the API serves the built web app from `wwwroot`, so both share one origin and CORS stays off.
 
-`Notes` is the reference slice. To add a feature, copy its shape: entity, EF configuration, `Application/<Feature>/<UseCase>.cs`, endpoint group, `web/src/<feature>`, tests, migration. Delete `Notes` once the app has its own feature.
+Register each feature's endpoints in `Endpoints/Features.cs`, not in `Program.cs`. `Notes` is the reference slice. To add a feature, copy its shape: entity, EF configuration, `Application/<Feature>/<UseCase>.cs`, endpoint group, `web/src/<feature>`, tests, migration. Delete `Notes` once the app has its own feature.
 
 ## Rules
 
@@ -48,7 +48,8 @@ In production the API serves the built web app from `wwwroot`, so both share one
 - Each command that takes input has a FluentValidation validator.
 - Commands change state and queries do not. Queries use `AsNoTracking` and limit the number of rows.
 - This app owns one PostgreSQL schema, `AppDbContext.Schema`, in a shared database. Never read or write another schema.
-- Never edit a migration that has been merged. Add a new one.
+- Never edit a migration that has been merged. Add a new one. If a pull request changes the model without one, the pipeline adds it.
+- In `pipelines/ci.yml`, a job that runs application code holds no credentials, and a job that holds credentials never runs it. Keep it that way.
 - Mobile first: base styles target phones and `min-width` queries enhance. Use the tokens in `src/web/src/styles/tokens.css`, not literal colors.
 - Package versions are centralized in `Directory.Packages.props`. Warnings and known vulnerable packages fail the build.
 
