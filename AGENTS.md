@@ -8,7 +8,7 @@ The single template for every Madar application, and for Madar itself. It genera
 | `gitops/` | `madar-gitops` | Infrastructure and what is deployed |
 
 ```powershell
-git clone --branch v0.4.0 <template repository> madar-template
+git clone --branch v0.4.1 <template repository> madar-template
 dotnet new install ./madar-template
 dotnet new madar-app    -n LeavePlanner -o leave-planner --appDescription "Plan and approve team leave."
 dotnet new madar-gitops -n LeavePlanner -o leave-planner-gitops
