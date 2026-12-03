@@ -62,6 +62,8 @@ Register each feature's endpoints in `Endpoints/Features.cs`, not in `Program.cs
 4. Open one pull request per task. Link its work item and put `Fixes #<id>` in the description, so completing the pull request closes the ticket. `pipelines/ci.yml` must pass; it fails if no work item is linked. Before review, run `/security-review`, and `/impeccable audit` for interface changes.
 5. Merging to `main` publishes a versioned image and tags the commit. If `targetEnvironment` in `pipelines/ci.yml` is `prod`, it also delivers that version to production. If it is `test`, it does not deploy: the owner decides, through a pull request in the GitOps repository.
 
+The Spec Kit commands come from `specify init --here` (specify-cli 1.4.7) with the AI coding agent you use. Their files stay on your machine: list them in `.git/info/exclude`, not in the repository.
+
 `.madar/template.json` records the template version this app came from. Do not edit it by hand.
 
 A change is done when the build, `dotnet test`, and the web lint, test and build all pass, and `dotnet ef migrations has-pending-model-changes` reports none.
