@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\MadarApp.Api\MadarApp.Api.csproj" />
+    <ProjectReference Include="..\..\src\MadarApp.PreviewHost\MadarApp.PreviewHost.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
     <PackageReference Include="NetArchTest.Rules" />

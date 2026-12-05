@@ -33,6 +33,7 @@ Dependencies point inward: `Api` → `Infrastructure` → `Application` → `Dom
 | `Infrastructure` | EF Core, PostgreSQL, migrations |
 | `Api` | Endpoints, authentication, security. No business rules. |
 | `AppHost` | Aspire, local development only |
+| `PreviewHost` | Madar's preview only: runs the API unchanged with a labelled preview person and sample data. Never in the production image. |
 | `web` | React and TypeScript, one folder per feature |
 
 In production the API serves the built web app from `wwwroot`, so both share one origin and CORS stays off.
@@ -51,6 +52,7 @@ Register each feature's endpoints in `Endpoints/Features.cs`, not in `Program.cs
 - Never edit a migration that has been merged. Add a new one. If a pull request changes the model without one, the pipeline adds it.
 - Every pipeline runs gitleaks over the whole history and fails on a secret. Revoke the secret first; only then add the fingerprint gitleaks printed to `.gitleaksignore`, with the reason in the pull request. `gitleaks:allow` comments are ignored.
 - In `pipelines/ci.yml`, a job that runs application code holds no credentials, and a job that holds credentials never runs it. Keep it that way.
+- Keep `PreviewHost/SampleData/Samples.cs` in step with the domain: a few made-up rows per feature, owned by the preview person, created through the entities' factories. Sample data is never real data and never leaves the preview.
 - Mobile first: base styles target phones and `min-width` queries enhance. Use the tokens in `src/web/src/styles/tokens.css`, not literal colors.
 - Package versions are centralized in `Directory.Packages.props`. Warnings and known vulnerable packages fail the build.
 

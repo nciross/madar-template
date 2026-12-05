@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Runs the API unchanged for Madar's preview, with a preview person and sample data. Never in the production image:
+       the API does not reference this project, and the pipeline publishes it only into the preview artifact. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MadarApp.Api\MadarApp.Api.csproj" />
+  </ItemGroup>
+</Project>
