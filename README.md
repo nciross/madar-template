@@ -10,7 +10,7 @@ It generates two repositories per app:
 | `gitops/` | `madar-gitops` | Bicep for the app's Azure resources and the pipeline that deploys the version it declares |
 
 ```powershell
-git clone --branch v0.4.3 https://github.com/nciross/madar-template.git
+git clone --branch v0.5.0 https://github.com/nciross/madar-template.git
 dotnet new install ./madar-template
 dotnet new madar-app    -n LeavePlanner -o leave-planner --appDescription "Plan and approve team leave."
 dotnet new madar-gitops -n LeavePlanner -o leave-planner-gitops
