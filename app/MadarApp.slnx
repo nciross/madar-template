@@ -5,6 +5,7 @@
     <Project Path="src/MadarApp.Application/MadarApp.Application.csproj" />
     <Project Path="src/MadarApp.Domain/MadarApp.Domain.csproj" />
     <Project Path="src/MadarApp.Infrastructure/MadarApp.Infrastructure.csproj" />
+    <Project Path="src/MadarApp.PreviewHost/MadarApp.PreviewHost.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MadarApp.Tests/MadarApp.Tests.csproj" />

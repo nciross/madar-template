@@ -85,9 +85,9 @@ jobs:
         displayName: Web
         workingDirectory: src/web
 
-      # Madar's preview of this version: the screens as Madar's preview frame runs them, and a picture of the
-      # first screen at phone size, taken with the agent's own Chrome. Built here, in the job that holds no
-      # credentials; Madar fetches the artifact with its own identity.
+      # Madar's preview of this version: the screens as Madar's preview frame runs them, a picture of the
+      # first screen at phone size, taken with the agent's own Chrome, and the server package. Built here, in
+      # the job that holds no credentials; Madar fetches the artifact with its own identity.
       - script: |
           set -euo pipefail
           out="$(Build.ArtifactStagingDirectory)/preview"
@@ -96,6 +96,10 @@ jobs:
           google-chrome --headless=new --disable-gpu --hide-scrollbars --window-size=390,844 \
             --virtual-time-budget=5000 --screenshot="$out/picture.png" "file://$page/index.html" \
             || echo "##vso[task.logissue type=warning]No picture of the first screen; the preview works without it."
+          # The whole app for Madar's preview sandbox: the API as built here, started by the preview host with
+          # sample data. Only built in this job; it runs inside Madar's sandbox, never on this agent.
+          dotnet publish ../MadarApp.PreviewHost --configuration Release --output "$(Agent.TempDirectory)/server"
+          (cd "$(Agent.TempDirectory)/server" && zip --quiet --recurse-paths "$out/server.zip" .)
           echo "$(Build.SourceVersion)" > "$out/commit.txt"
         displayName: Preview for Madar
         workingDirectory: src/web
