@@ -40,6 +40,8 @@ try {
       bun run lint
       bun test
       bun run build
+      bun run preview (Join-Path $work "$name-preview") (Join-Path $work "$name-preview-page")
+      if (-not (Test-Path (Join-Path $work "$name-preview/screens.js"))) { throw "No preview screens for $name" }
     } finally { Pop-Location }
 
     az bicep build --file (Join-Path $gitops 'main.bicep') --stdout | Out-Null
